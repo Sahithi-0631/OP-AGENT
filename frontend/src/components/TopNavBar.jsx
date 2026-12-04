@@ -49,7 +49,7 @@ export default function TopNavBar({
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white shadow-xs">
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white shadow-sm">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Institutional Brand */}
         <div className="flex items-center gap-3">

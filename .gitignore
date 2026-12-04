@@ -17,6 +17,7 @@ backend/local_op_agent.db
 
 # Frontend / Node
 frontend/node_modules/
+frontend/package-lock.json
 node_modules/
 frontend/dist/
 dist/

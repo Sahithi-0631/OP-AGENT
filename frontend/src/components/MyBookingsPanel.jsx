@@ -45,7 +45,7 @@ export default function MyBookingsPanel({ bookings, onUpdated }) {
         return (
           <article
             key={bk.id}
-            className={`overflow-hidden rounded-xl border bg-white shadow-xs transition ${
+            className={`overflow-hidden rounded-xl border bg-white shadow-sm transition ${
               leaveNowTriggered
                 ? 'border-emerald-500 ring-2 ring-emerald-200'
                 : 'border-slate-200'

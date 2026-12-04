@@ -41,7 +41,7 @@ export default function LiveAlertBanner({ notifications, onAcknowledge }) {
           return (
             <div
               key={notif.id}
-              className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2 shadow-xs ${style.container}`}
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2 shadow-sm ${style.container}`}
             >
               <div className="flex items-start gap-2.5">
                 <span

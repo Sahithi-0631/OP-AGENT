@@ -192,7 +192,7 @@ export default function AgentConsole({
                 m.bookings.map((bk) => (
                   <div
                     key={bk.id}
-                    className="mt-2.5 rounded-lg border border-teal-200 bg-white p-2.5 text-xs shadow-xs"
+                    className="mt-2.5 rounded-lg border border-teal-200 bg-white p-2.5 text-xs shadow-sm"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-slate-900">
