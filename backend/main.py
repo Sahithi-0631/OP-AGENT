@@ -1,5 +1,14 @@
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+_BACKEND_DIR = Path(__file__).resolve().parent
+_ROOT_DIR = _BACKEND_DIR.parent
+for _p in (str(_ROOT_DIR), str(_BACKEND_DIR)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
 import asyncio
 import logging
 import math
@@ -143,7 +152,9 @@ async def _queue_monitor_loop() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     global _worker_task
-    _worker_task = asyncio.create_task(_queue_monitor_loop())
+    is_serverless = bool(os.getenv("VERCEL"))
+    if not is_serverless:
+        _worker_task = asyncio.create_task(_queue_monitor_loop())
     try:
         yield
     finally:
@@ -162,13 +173,14 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="Pan-India Zero-Wait Hospital OP & Doctor Availability AI Agent",
     version="1.0.0",
-    lifespan=lifespan,
+    lifespan=None if os.getenv("VERCEL") else lifespan,
 )
 
 frontend_origin = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[frontend_origin, "http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -266,6 +278,8 @@ async def get_bookings(
     status: Optional[str] = Query(default=None),
     include_cancelled: bool = Query(default=True),
 ) -> list[dict[str, Any]]:
+    # Serverless-safe queue evaluation on every frontend poll
+    await run_queue_check_once()
     rows = db.list_bookings(patient_city=patient_city, status=status)
     if not include_cancelled:
         rows = [b for b in rows if b["status"] != "cancelled"]

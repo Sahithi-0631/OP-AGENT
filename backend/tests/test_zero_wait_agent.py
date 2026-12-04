@@ -267,3 +267,35 @@ def test_all_20_kurnool_hospitals_seeded():
         assert expected.issubset(names)
         assert len(knl_hospitals) == 20
 
+
+def test_vercel_entrypoint_and_serverless_get_bookings_queue_check():
+    root_dir = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(root_dir))
+    from api.index import app as vercel_app
+
+    with TestClient(vercel_app) as client:
+        # Book local OP with Dr. Raghavendra Reddy (Token #3, initially arrived=False)
+        bk = client.post(
+            "/api/bookings/tier1",
+            json={
+                "doctor_id": "aaaa1111-1111-1111-1111-111111111101",
+                "patient_name": "Kiran",
+                "patient_phone": "9876500000",
+                "patient_city": "Kurnool",
+            },
+        ).json()
+        assert bk["op_token"] == 3
+
+        # Simulate DB state changing directly (as if updated externally on serverless without background thread)
+        db.update_reception_status(
+            doctor_id="aaaa1111-1111-1111-1111-111111111101",
+            doctor_arrived=True,
+            set_serving_token=1,
+        )
+
+        # Polling GET /api/bookings must evaluate thresholds and trigger Leave Home Now immediately
+        bookings = client.get("/api/bookings").json()
+        assert bookings[0]["alert_statuses"]["leave_home_alert_sent"] is True
+        notifs = client.get("/api/notifications").json()
+        assert any(n["notification_type"] == "leave_home_now" for n in notifs)
+

@@ -27,7 +27,12 @@ if ENV_PATH.exists():
 else:
     load_dotenv()
 
-DEFAULT_SQLITE_PATH = Path(__file__).resolve().parent / "local_op_agent.db"
+_BASE_DIR = Path(__file__).resolve().parent
+DEFAULT_SQLITE_PATH = (
+    Path("/tmp/local_op_agent.db")
+    if os.getenv("VERCEL") or not os.access(_BASE_DIR, os.W_OK)
+    else _BASE_DIR / "local_op_agent.db"
+)
 
 
 def _utc_now_iso() -> str:
@@ -751,14 +756,24 @@ class HospitalDatabase:
             and "your_supabase" not in supa_key
         ):
             try:
-                self.supabase = create_client(supa_url, supa_key)
-                logger.info("Initialized Supabase client.")
+                candidate_client = create_client(supa_url, supa_key)
+                # Verify schema & permissions are readable before switching out of SQLite fallback
+                candidate_client.table("hospitals").select("id").limit(1).execute()
+                self.supabase = candidate_client
+                logger.info("Initialized and verified Supabase client.")
             except Exception as exc:
-                logger.warning("Supabase connection failed (%s); falling back to SQLite.", exc)
+                logger.warning("Supabase unavailable or unprivileged (%s); falling back to SQLite.", exc)
                 self.supabase = None
+        else:
+            logger.info("SUPABASE_URL or SUPABASE_KEY not configured; using SQLite fallback.")
 
         self._sqlite_path = str(sqlite_path or os.getenv("LOCAL_SQLITE_PATH", str(DEFAULT_SQLITE_PATH)))
-        self._conn = sqlite3.connect(self._sqlite_path, check_same_thread=False)
+        try:
+            self._conn = sqlite3.connect(self._sqlite_path, check_same_thread=False)
+        except sqlite3.Error as exc:
+            logger.warning("SQLite file open failed at %s (%s); using :memory: fallback.", self._sqlite_path, exc)
+            self._sqlite_path = ":memory:"
+            self._conn = sqlite3.connect(":memory:", check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._init_sqlite_schema()
         self._seed_sqlite_if_empty()

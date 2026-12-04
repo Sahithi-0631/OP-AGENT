@@ -5,8 +5,13 @@ import os
 import re
 from typing import Any, Optional
 
-from google import genai
-from google.genai import types
+try:
+    from google import genai
+    from google.genai import types
+except Exception as exc:  # pragma: no cover
+    genai = None  # type: ignore
+    types = None  # type: ignore
+    logging.getLogger(__name__).warning("google-genai SDK unavailable (%s); fallback mode active.", exc)
 
 from database import normalize_city
 from tools import (
@@ -76,8 +81,13 @@ SPECIALTIES = [
 
 
 def _has_valid_gemini_key() -> bool:
+    if genai is None or types is None:
+        return False
     key = os.getenv("GEMINI_API_KEY", "").strip()
-    return bool(key) and "your_gemini_api_key" not in key
+    if not key or "your_gemini_api_key" in key:
+        logger.info("GEMINI_API_KEY not configured; using deterministic fallback.")
+        return False
+    return True
 
 
 def _run_offline_fallback(

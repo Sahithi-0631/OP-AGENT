@@ -24,7 +24,9 @@ export default function App() {
 
   const refreshAll = useCallback(async () => {
     try {
-      const [bk, notifs] = await Promise.all([api.getBookings(), api.getNotifications()]);
+      // Poll bookings first so serverless backend evaluates queue thresholds before fetching notifications
+      const bk = await api.getBookings();
+      const notifs = await api.getNotifications();
       setBookings(bk);
       setNotifications(notifs);
       setRefreshTick((t) => t + 1);
@@ -78,14 +80,16 @@ export default function App() {
     refreshAll();
   }, [detectLocation, refreshAll]);
 
-  // Real-time SSE notification stream + 5s fallback refresh
+  // Real-time SSE notification stream (dev) + 5s polling (local & serverless)
   useEffect(() => {
-    const es = api.subscribeNotificationStream(() => {
-      refreshAll();
-    });
+    const es = import.meta.env.DEV
+      ? api.subscribeNotificationStream(() => {
+          refreshAll();
+        })
+      : null;
     const timer = setInterval(refreshAll, 5000);
     return () => {
-      es.close();
+      if (es) es.close();
       clearInterval(timer);
     };
   }, [refreshAll]);
