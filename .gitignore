@@ -1,0 +1,30 @@
+# Environment & Secrets (NEVER commit)
+.env
+.env.local
+.env.*.local
+
+# Python / Backend
+backend/.venv/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+backend/local_op_agent.db
+*.db
+*.sqlite3
+
+# Frontend / Node
+frontend/node_modules/
+node_modules/
+frontend/dist/
+dist/
+.vite/
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
